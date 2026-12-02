@@ -75,7 +75,9 @@ function settings(config, session) {
     </div>`;
     })
     .join("");
-  const reject = button({ id: "cookie_reject_all", label: "Reject all" });
+  const reject = button(
+    config.rejectReview?.trigger ?? { id: "cookie_reject_all", label: "Reject all" },
+  );
   return `
     ${button({ id: "settings_back", label: "Back", className: "back" })}
     <p class="eyebrow">Cookies & privacy</p>
@@ -85,7 +87,7 @@ function settings(config, session) {
     ${config.hiddenReject ? `<details class="more-settings"><summary id="settings_more" data-action="settings_more">More choices</summary>${reject}</details>` : ""}
     <div class="button-row settings-actions">
       ${config.hiddenReject ? "" : reject}
-      ${button({ id: "settings_save", label: "Save choices", className: "primary" })}
+      ${config.settingsActions.map(button).join("")}
     </div>`;
 }
 
@@ -94,13 +96,22 @@ function prompt(session) {
   switch (screen) {
     case "cookie":
       return `<p class="eyebrow">Cookies & privacy</p><h2 id="prompt-title" tabindex="-1">A crumb of privacy</h2>
-        <p>${config.cookieCopy}</p>${actions(config.cookieActions)}`;
+        <p>${config.cookieCopy}</p>
+        ${config.cookieEndorsement ? `<p class="cookie-endorsement">${config.cookieEndorsement} · Accept all</p>` : ""}
+        ${actions(config.cookieActions)}`;
     case "settings":
       return settings(config, session);
-    case "newsletter":
+    case "cookie-review": {
+      const { title, copy, actions: choices } = config.rejectReview;
+      return `<p class="eyebrow">Cookies & privacy</p><h2 id="prompt-title" tabindex="-1">${title}</h2>
+        <p>${copy}</p>${actions(choices)}`;
+    }
+    case "newsletter": {
+      const repeat = session.nag === "visible" ? config.newsletterRepeat : undefined;
       return `${button(config.closeNewsletter)}
-        <p class="eyebrow">The Daily Crumb newsletter</p><h2 id="prompt-title" tabindex="-1">Fresh crumbs, daily.</h2>
-        <p>${config.newsletterCopy}</p>${actions(config.newsletterActions)}`;
+        <p class="eyebrow">The Daily Crumb newsletter</p><h2 id="prompt-title" tabindex="-1">${repeat?.title ?? "Fresh crumbs, daily."}</h2>
+        <p>${repeat?.copy ?? config.newsletterCopy}</p>${actions(config.newsletterActions)}`;
+    }
     case "notifications":
       if (session.notificationStep === "options") {
         const options = config.notificationOptions;
