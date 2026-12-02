@@ -1,0 +1,5 @@
+# Keep generated and supplied material as-is.
+/dist/
+/test-results/
+/package-lock.json
+/consent-gauntlet-build-prompt.md

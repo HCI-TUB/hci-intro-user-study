@@ -1,0 +1,291 @@
+// Exercise both routes, validate study exports, and save visual review screenshots.
+import { execFileSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+
+const expectedColumns = [
+  "participant_id",
+  "variant",
+  "time_to_article_s",
+  "clicks_total",
+  "trackers_accepted",
+  "trackers_total_optional",
+  "newsletter_subscribed",
+  "notifications_allowed",
+  "backtracks",
+  "seq_1_7",
+  "started_at",
+];
+const origin = "http://127.0.0.1:4175";
+const key = (name) => "consent-gauntlet:" + name;
+const local = (page, name) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key(name));
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+
+async function screenshot(page, name) {
+  // Assert that document and prompt can scroll normally without horizontal clipping.
+  expect(
+    await page.evaluate(() => {
+      const dialog = document.querySelector("dialog");
+      return (
+        document.documentElement.scrollWidth <= innerWidth &&
+        (!dialog || dialog.scrollWidth <= dialog.clientWidth + 1)
+      );
+    }),
+  ).toBe(true);
+  await page.screenshot({ path: "test-results/" + name + ".png", fullPage: true });
+}
+
+function parseCsv(data) {
+  return JSON.parse(
+    execFileSync(
+      process.env.STUDY_PYTHON || "python3",
+      [
+        "-c",
+        "import csv, io, json, sys; print(json.dumps(list(csv.reader(io.StringIO(sys.stdin.read()), strict=True))))",
+      ],
+      { input: data, encoding: "utf8" },
+    ),
+  );
+}
+
+async function download(page, name) {
+  const downloaded = page.waitForEvent("download");
+  await button(page, name).click();
+  return readFile(await (await downloaded).path(), "utf8");
+}
+
+test.beforeEach(async ({ page }) => {
+  const errors = [];
+  const failed = [];
+  const external = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("requestfailed", (request) => failed.push(request.url()));
+  page.on("response", (response) => {
+    if (response.status() >= 400) failed.push(response.url());
+  });
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) {
+      external.push(url.href);
+      await route.abort();
+    } else {
+      await route.continue();
+    }
+  });
+  page.studyIssues = { errors, failed, external };
+});
+
+test.afterEach(async ({ page }) => {
+  expect(page.studyIssues).toEqual({ errors: [], failed: [], external: [] });
+});
+
+async function start(page, code, variant) {
+  await page.getByLabel("Participant ID").fill(code);
+  if (variant) await page.getByLabel("Variant").selectOption(variant);
+  const started = Date.now();
+  await button(page, "Start").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByLabel("Participant ID")).toHaveCount(0);
+  expect(await local(page, "last-id")).toBe(code);
+  return started;
+}
+
+async function cleanRun(page, variant, label = variant) {
+  const started = await start(page, variant === "a" ? 'P, "01"' : "P02", variant);
+  await screenshot(page, label + "-cookie");
+  await button(page, "Manage options").click();
+  await screenshot(page, label + "-settings");
+  if (variant === "b") {
+    await expect(button(page, "Reject all")).toBeHidden();
+    await expect(page.locator("input[data-tracker]:checked:enabled")).toHaveCount(4);
+    await page.getByText("More choices").click();
+    await screenshot(page, label + "-settings-expanded");
+  } else {
+    await expect(page.locator("input[data-tracker]:checked:enabled")).toHaveCount(0);
+  }
+  await button(page, "Reject all").click();
+  await screenshot(page, label + "-newsletter");
+  await button(page, "Dismiss newsletter").click();
+  await screenshot(page, label + "-notifications");
+  if (variant === "b") {
+    await button(page, "Other options").click();
+    await screenshot(page, label + "-notifications-options");
+    await expect(button(page, "Dismiss newsletter")).toBeVisible({ timeout: 8000 });
+    await screenshot(page, label + "-newsletter-repeat");
+    await button(page, "Dismiss newsletter").click();
+    await button(page, "Continue without alerts").click();
+  } else {
+    await button(page, "Not now").click();
+  }
+  await expect(
+    page.getByRole("heading", { name: "Local Cat Elected Mayor, Denies Everything" }),
+  ).toBeVisible();
+  expect(
+    await page.locator(".story figure img").evaluate((image) => image.naturalWidth),
+  ).toBeGreaterThan(0);
+  await screenshot(page, label + "-article");
+  const row = (await local(page, "rows")).at(-1);
+  expect(Date.parse(row.started_at)).toBeGreaterThanOrEqual(started);
+  expect(row).toMatchObject({
+    variant,
+    trackers_accepted: 0,
+    trackers_total_optional: 6,
+    newsletter_subscribed: false,
+    notifications_allowed: false,
+    seq_1_7: "",
+  });
+  await page.waitForTimeout(140);
+  await button(page, "View debrief receipt").click();
+  await expect(page.locator("#receipt-time")).toHaveText(row.time_to_article_s + " s");
+  await expect(page.locator("#receipt-clicks")).toHaveText(String(row.clicks_total));
+  await expect(page.locator("#receipt-trackers")).toHaveText("0 / 6");
+  await screenshot(page, label + "-receipt");
+  return row;
+}
+
+test("both declining paths, accurate receipt, exports, and persistence", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./?v=a&facilitator=1");
+  await expect(page.getByLabel("Participant ID")).toBeFocused();
+  await expect(page.getByLabel("Variant")).toHaveValue("a");
+  await screenshot(page, "a-start");
+  await page.waitForTimeout(160);
+  expect(await local(page, "rows")).toBeNull();
+
+  const a = await cleanRun(page, "a");
+  expect(a.clicks_total).toBe(4);
+  await page.getByRole("radio", { name: "6" }).check();
+  const csv = parseCsv(await download(page, "Download CSV"));
+  expect(csv).toEqual([
+    expectedColumns,
+    [
+      'P, "01"',
+      "a",
+      a.time_to_article_s,
+      "4",
+      "0",
+      "6",
+      "false",
+      "false",
+      "0",
+      "6",
+      a.started_at,
+    ],
+  ]);
+  const exportedA = JSON.parse(await download(page, "Download event log (JSON)"));
+  expect(exportedA.summary.seq_1_7).toBe(6);
+  expect(exportedA.events[0]).toMatchObject({ event: "task_start", target_id: "setup-form" });
+  expect(exportedA.events[0].t_ms).toBeLessThan(160);
+  expect(exportedA.events.at(-1)).toMatchObject({
+    event: "task_end",
+    target_id: "article-title",
+  });
+  expect((exportedA.events.at(-1).t_ms / 1000).toFixed(1)).toBe(a.time_to_article_s);
+  expect(
+    exportedA.events
+      .filter(({ event }) => event === "screen_shown")
+      .map(({ detail }) => detail.screen),
+  ).toEqual(["cookie", "settings", "newsletter", "notifications", "article"]);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await button(page, "Copy row").click();
+  await expect(page.getByRole("status")).toHaveText("Row copied.");
+  expect((await page.evaluate(() => navigator.clipboard.readText())).split("\t")).toEqual(
+    csv[1],
+  );
+
+  await button(page, "Next participant").click();
+  await page.goto("./?v=b");
+  await expect(page.getByLabel("Variant")).toHaveValue("b");
+  await screenshot(page, "b-start");
+  const b = await cleanRun(page, "b");
+  expect(b.clicks_total).toBeGreaterThan(a.clicks_total);
+  const exportedB = JSON.parse(await download(page, "Download event log (JSON)"));
+  const events = exportedB.events;
+  const nag = events.filter(({ event }) => event === "newsletter_nag_shown");
+  expect(nag).toHaveLength(1);
+  expect(
+    nag[0].t_ms - events.find(({ event }) => event === "newsletter_dismiss").t_ms,
+  ).toBeGreaterThanOrEqual(3800);
+  await button(page, "Next participant").click();
+  const all = parseCsv(await download(page, "Download all rows"));
+  expect(all.map(([id]) => id)).toEqual(["participant_id", 'P, "01"', "P02"]);
+  expect(all[2][9]).toBe("");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await button(page, "Clear data").click();
+  await expect(page.getByText("2 completed sessions")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Clear data").click();
+  await expect(button(page, "Download all rows")).toBeDisabled();
+  expect(await local(page, "count")).toBe(0);
+  expect(await local(page, "last-id")).toBe("");
+});
+
+test("big-button path in B can accept all trackers and accidentally subscribe", async ({
+  page,
+}) => {
+  await page.goto("./?v=b");
+  await start(page, "P03");
+  await button(page, "Accept all").click();
+  await button(page, "Close").click();
+  await button(page, "Allow").click();
+  await expect(button(page, "View debrief receipt")).toBeVisible();
+  await button(page, "View debrief receipt").click();
+  await expect(page.locator("#receipt-trackers")).toHaveText("6 / 6");
+  const row = (await local(page, "rows"))[0];
+  expect(row).toMatchObject({
+    trackers_accepted: 6,
+    newsletter_subscribed: true,
+    notifications_allowed: true,
+    clicks_total: 3,
+  });
+  await screenshot(page, "b-receipt-accepted");
+});
+
+test("automatic assignment, keyboard controls, and backtrack counts", async ({ page }) => {
+  await page.goto("./");
+  await start(page, "P04");
+  await expect(page.locator("body")).toHaveAttribute("data-variant", "a");
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Accept all")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await button(page, "Manage options").click();
+  await button(page, "Back").click();
+  await button(page, "Manage options").click();
+  const tracker = page.getByLabel("Allow Snackmetrics", { exact: true });
+  await tracker.focus();
+  await page.keyboard.press("Space");
+  await expect(tracker).toBeChecked();
+  await page.getByText("Allow Snackmetrics", { exact: true }).click();
+  await expect(tracker).not.toBeChecked();
+  await button(page, "Save choices").click();
+  await button(page, "No thanks").click();
+  await button(page, "Not now").click();
+  await button(page, "View debrief receipt").click();
+  const log = JSON.parse(await download(page, "Download event log (JSON)"));
+  expect(log.summary.backtracks).toBe(2);
+  expect(
+    log.events.filter(({ event }) => event === "tracker_toggle").map(({ detail }) => detail),
+  ).toEqual([
+    { tracker: "snackmetrics", on: true },
+    { tracker: "snackmetrics", on: false },
+  ]);
+  await button(page, "Next participant").click();
+  await start(page, "P05");
+  await expect(page.locator("body")).toHaveAttribute("data-variant", "b");
+});
+
+test("phone-width screens stay usable through both decline paths", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const variant of ["a", "b"]) {
+    await page.goto("./?v=" + variant);
+    await screenshot(page, "phone-" + variant + "-start");
+    await cleanRun(page, variant, "phone-" + variant);
+  }
+});

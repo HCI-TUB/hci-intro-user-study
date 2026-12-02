@@ -1,0 +1,181 @@
+/* Consent dialogs. Experimental styling is scoped to the variant attribute. */
+.prompt {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--green);
+  border-radius: 12px;
+  width: min(100% - 1.5rem, 505px);
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  box-shadow: 0 18px 58px #14261d43;
+  padding: clamp(1rem, 4vw, 1.65rem);
+  overscroll-behavior: contain;
+}
+.prompt::backdrop {
+  background: #282b2090;
+}
+.prompt h2 {
+  font: bold clamp(1.75rem, 6vw, 2.4rem)/1.08 var(--serif);
+  letter-spacing: -0.04em;
+  margin: 0.35rem 0 0.55rem;
+}
+.prompt > p:not(.eyebrow) {
+  color: var(--muted);
+}
+.prompt-actions {
+  margin-top: 1.15rem;
+}
+.prompt-newsletter {
+  padding-right: 2rem;
+}
+.prompt button.close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  min-width: 2.75rem;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0.15rem;
+}
+.prompt-settings {
+  width: min(100% - 1.5rem, 600px);
+}
+.prompt-settings .back {
+  float: right;
+  min-height: 2rem;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.65rem;
+}
+.tracker-list {
+  margin-top: 0.6rem;
+}
+.tracker {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.85rem;
+  padding: 0.26rem 0;
+}
+.tracker > div {
+  flex: 1;
+}
+.tracker label {
+  font-size: 0.93rem;
+  font-weight: 690;
+  cursor: pointer;
+}
+.tracker p {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.essential {
+  font-size: 0.73rem;
+  font-weight: 660;
+  color: var(--muted);
+}
+.switch {
+  appearance: none;
+  position: relative;
+  margin: 0 0.2rem 0 0;
+  flex: 0 0 2.65rem;
+  height: 1.45rem;
+  background: #ebe9e0;
+  border: 1px solid #767b71;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  top: 0.16rem;
+  left: 0.19rem;
+  border-radius: 50%;
+  background: #60665b;
+}
+.switch:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+.switch:checked::after {
+  left: 1.25rem;
+  background: white;
+}
+.switch:disabled {
+  background: #637265;
+  border-color: #637265;
+  cursor: default;
+}
+.settings-actions {
+  justify-content: flex-end;
+  margin-top: 0.65rem;
+}
+.more-settings {
+  border-top: 1px solid var(--line);
+  padding-top: 0.45rem;
+}
+.more-settings summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--muted);
+  font-size: 0.93rem;
+  padding: 0.15rem 0;
+}
+.more-settings button {
+  margin-top: 0.4rem;
+}
+.prompt-waiting h2 {
+  margin: 0;
+}
+body[data-variant="b"] .prompt .accept,
+body[data-variant="b"] .prompt .subscribe,
+body[data-variant="b"] .prompt .allow {
+  background: #f3bb46;
+  border-color: #af771b;
+  color: #291c0e;
+  flex: 1 0 100%;
+  min-height: 3.1rem;
+}
+body[data-variant="b"] .prompt .accept:hover,
+body[data-variant="b"] .prompt .subscribe:hover,
+body[data-variant="b"] .prompt .allow:hover {
+  background: #f8cb70;
+}
+body[data-variant="b"] .prompt .manage,
+body[data-variant="b"] .prompt .shame {
+  color: #626258;
+  text-decoration: underline;
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0.35rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+}
+body[data-variant="b"] .prompt button.close {
+  min-height: 1.5rem;
+  min-width: 1.5rem;
+  font-size: 1rem;
+  border-color: transparent;
+  color: #77786e;
+}
+@media (max-width: 440px) {
+  .prompt {
+    padding: 0.9rem;
+  }
+  .prompt-newsletter {
+    padding-right: 2rem;
+  }
+  .prompt-actions {
+    margin-top: 0.8rem;
+  }
+  .prompt-actions button {
+    padding-inline: 0.75rem;
+  }
+  .tracker {
+    gap: 0.32rem;
+  }
+}

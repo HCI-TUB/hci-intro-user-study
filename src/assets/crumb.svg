@@ -1,0 +1,6 @@
+<!-- Original toast mark for The Daily Crumb. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#163a30"/>
+  <path d="M17 49V28c-6-4-4-11 3-13 8-3 16-3 24 0 7 2 9 9 3 13v21z" fill="#edb75c" stroke="#fff1d2" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M26 34h1m8-7h1m3 13h1" fill="none" stroke="#70451a" stroke-width="3" stroke-linecap="round"/>
+</svg>

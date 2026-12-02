@@ -1,0 +1,7 @@
+# Install, build, and browser-test output.
+node_modules/
+dist/
+test-results/
+playwright-report/
+.DS_Store
+*.bundle
