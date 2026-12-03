@@ -17,6 +17,7 @@ export function renderStart(root, selection, lastId, total) {
           <h1 id="setup-title">The Consent Gauntlet</h1>
           <p>Set up a participant and read the task aloud. Select Next, then hand the device to the participant so they can start when ready.</p>
         </div>
+        <p class="privacy-note"><strong>For facilitated studies only.</strong> This app records detailed usage data, including clicks, timing, and survey responses. Data stays in this browser unless you export it.</p>
         <form id="setup-form">
           <div class="setup-fields">
             <div class="field">
@@ -47,7 +48,6 @@ export function renderStart(root, selection, lastId, total) {
           <button id="clear-data" type="button">Clear data</button>
         </div>
       </section>
-      <p class="privacy-note">Study data stays in this browser.</p>
     </main>`;
   root.querySelector("#variant").value = selection;
   // The previous code is a convenience hint. Each participant still needs their own code.
