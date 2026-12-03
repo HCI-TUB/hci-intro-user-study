@@ -22,7 +22,7 @@
 | Qualitative 1  |                       |                                     |       |
 | Qualitative 2  |                       |                                     |       |
 
-Read the script before pressing **Start**. Agree whether you want participants to think aloud and use the same instruction for each participant. Use the same definition for each measure in every run.
+Read the script before selecting **Next**, then hand the device to the participant for **Start**. Ask them to submit or skip the optional survey before reviewing results. Agree whether you want participants to think aloud and use the same instruction for each participant. Use the same definition for each measure in every run.
 
 **Observation sheet** · Participant code ________
 

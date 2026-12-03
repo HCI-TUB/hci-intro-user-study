@@ -42,7 +42,7 @@ function story(article) {
         <p>Marmalade won the election by eleven votes after running on a promise to put more mice on the agenda. When asked whether he could explain his budget, the mayor blinked slowly and sat on it.</p>
         <p>His first executive order moves council meetings to whichever windowsill gets the most afternoon sun. Councillors supported the measure after discovering their usual chambers had been claimed for a nap.</p>
         <p>Pressed on whether he had knocked a glass of water onto the clerk’s laptop, Marmalade declined to comment. He did, however, accept a treat.</p>
-        <button type="button" class="primary" data-action="receipt_open">View debrief receipt</button>
+        <button type="button" class="primary" data-action="survey_open">Continue to survey</button>
       </div>`
           : ""
       }

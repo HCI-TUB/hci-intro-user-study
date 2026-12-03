@@ -2,9 +2,10 @@
 import { read, save, startSession } from "./state.js";
 import { csv, download, record, summarize, tsv } from "./log.js";
 import { optionalTrackers } from "./data/trackers.js";
-import { renderStart } from "./screens/start.js";
+import { renderBriefing, renderStart } from "./screens/start.js";
 import { renderSite } from "./screens/site.js";
 import { renderReceipt } from "./screens/receipt.js";
+import { readSurvey, renderSurvey } from "./screens/survey.js";
 import "./styles/base.css";
 import "./styles/site.css";
 import "./styles/prompts.css";
@@ -15,10 +16,12 @@ const requestedVariant = params.get("v");
 // Facilitator setup is always shown. ?facilitator optionally focuses the code field.
 const focusFacilitator = params.has("facilitator");
 let selection = ["a", "b"].includes(requestedVariant) ? requestedVariant : "auto";
+let participantId;
 let session;
 let rows = read("rows", []);
 
 function startScreen(focus = false) {
+  participantId = undefined;
   session = null;
   delete document.body.dataset.variant;
   document.body.dataset.view = "facilitator";
@@ -116,16 +119,37 @@ function taskAction(action) {
   }
 }
 
+function finishSurvey(responses) {
+  Object.assign(session.row, responses);
+  save("rows", rows);
+  session.screen = "receipt";
+  document.body.dataset.view = "facilitator";
+  renderReceipt(app, session);
+}
+
 app.addEventListener("submit", (event) => {
-  if (event.target.id !== "setup-form") return;
+  const form = event.target;
   event.preventDefault();
-  const data = new FormData(event.target);
-  selection = data.get("variant");
-  session = startSession(data.get("participant"), selection);
-  document.body.dataset.variant = session.variant;
-  document.body.dataset.view = "newspaper";
-  record(session, "task_start", "setup-form");
-  show("cookie");
+  switch (form.id) {
+    case "setup-form": {
+      const data = new FormData(form);
+      participantId = data.get("participant");
+      selection = data.get("variant");
+      document.body.dataset.view = "participant";
+      renderBriefing(app);
+      break;
+    }
+    case "briefing-form":
+      session = startSession(participantId, selection);
+      document.body.dataset.variant = session.variant;
+      document.body.dataset.view = "newspaper";
+      record(session, "task_start", form.id);
+      show("cookie");
+      break;
+    case "survey-form":
+      finishSurvey(readSurvey(form));
+      break;
+  }
 });
 
 function taskClick(event, action, control) {
@@ -187,10 +211,13 @@ document.addEventListener("click", (event) => {
     app.querySelector("#clear-data").focus();
   }
   switch (action) {
-    case "receipt_open":
-      session.screen = "receipt";
-      document.body.dataset.view = "facilitator";
-      renderReceipt(app, session);
+    case "survey_open":
+      session.screen = "survey";
+      document.body.dataset.view = "participant";
+      renderSurvey(app);
+      break;
+    case "survey_skip":
+      finishSurvey({ survey_status: "skipped" });
       break;
     case "download_csv":
       download("consent-gauntlet-row.csv", csv([session.row]), "text/csv");
@@ -209,12 +236,6 @@ document.addEventListener("click", (event) => {
       startScreen(true);
       break;
   }
-});
-
-app.addEventListener("change", (event) => {
-  if (event.target.name !== "seq" || session?.screen !== "receipt") return;
-  session.row.seq_1_7 = Number(event.target.value);
-  save("rows", rows);
 });
 
 // Explicit choices control progression, including when Escape is pressed.

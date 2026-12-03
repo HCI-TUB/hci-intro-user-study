@@ -13,6 +13,10 @@ export const columns = [
   "backtracks",
   "seq_1_7",
   "started_at",
+  "survey_status",
+  "recall_count",
+  "recall_choices",
+  "participant_notes",
 ];
 
 export function record(session, event, target_id, detail = {}) {
@@ -39,11 +43,15 @@ export function summarize(session, elapsed) {
     backtracks: session.backtracks,
     seq_1_7: "",
     started_at: session.startedAt,
+    survey_status: "pending",
+    recall_count: "",
+    recall_choices: "",
+    participant_notes: "",
   };
 }
 
 function spreadsheetText(value) {
-  // A participant code should stay text even if it starts with a spreadsheet formula marker.
+  // Participant-entered text should stay text if it starts with a spreadsheet formula marker.
   const text = String(value ?? "");
   return /^[\s]*[=+\-@]/.test(text) ? "'" + text : text;
 }

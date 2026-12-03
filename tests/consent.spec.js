@@ -15,12 +15,17 @@ const expectedColumns = [
   "backtracks",
   "seq_1_7",
   "started_at",
+  "survey_status",
+  "recall_count",
+  "recall_choices",
+  "participant_notes",
 ];
 const origin = "http://127.0.0.1:4175";
 const key = (name) => "consent-gauntlet:" + name;
 const local = (page, name) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key(name));
 const button = (page, name) => page.getByRole("button", { name, exact: true });
+const notes = '=A1\nThe prompts were "easy" to miss. <b>Plain text</b>';
 
 async function screenshot(page, name) {
   // Assert that document and prompt can scroll normally without horizontal clipping.
@@ -86,6 +91,16 @@ test.afterEach(async ({ page }) => {
 async function start(page, code, variant) {
   await page.getByLabel("Participant ID").fill(code);
   if (variant) await page.getByLabel("Variant").selectOption(variant);
+  const count = await local(page, "count");
+  await button(page, "Next").click();
+  await expect(page.getByRole("heading", { name: "Your task" })).toBeFocused();
+  await expect(
+    page.getByText("Decline everything that is optional", { exact: false }),
+  ).toBeVisible();
+  await expect(button(page, "Download all rows")).toHaveCount(0);
+  await expect(page.getByLabel("Participant ID")).toHaveCount(0);
+  expect(await local(page, "count")).toBe(count);
+  await page.waitForTimeout(140);
   const started = Date.now();
   await button(page, "Start").click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -94,7 +109,12 @@ async function start(page, code, variant) {
   return started;
 }
 
-async function cleanRun(page, variant, label = variant) {
+async function skipSurvey(page) {
+  await button(page, "Continue to survey").click();
+  await button(page, "Skip survey").click();
+}
+
+async function cleanRun(page, variant, label = variant, answerSurvey = false) {
   const started = await start(page, variant === "a" ? 'P, "01"' : "P02", variant);
   await screenshot(page, label + "-cookie");
   await expect(page.getByText("Local readers’ favourite", { exact: false })).toHaveCount(
@@ -150,9 +170,35 @@ async function cleanRun(page, variant, label = variant) {
     newsletter_subscribed: false,
     notifications_allowed: false,
     seq_1_7: "",
+    survey_status: "pending",
   });
   await page.waitForTimeout(140);
-  await button(page, "View debrief receipt").click();
+  await button(page, "Continue to survey").click();
+  await expect(page.getByRole("heading", { name: "After the task" })).toBeFocused();
+  await expect(button(page, "Download CSV")).toHaveCount(0);
+  await expect(page.locator("#receipt-time")).toHaveCount(0);
+  await screenshot(page, label + "-survey");
+  if (answerSurvey) {
+    await page.getByRole("radio", { name: "6" }).check();
+    await page.getByLabel("How many optional things").selectOption("2");
+    await page.getByRole("checkbox", { name: "None of these" }).check();
+    await page.getByRole("checkbox", { name: "Snackmetrics" }).check();
+    await expect(page.getByRole("checkbox", { name: "None of these" })).not.toBeChecked();
+    await page.getByRole("checkbox", { name: "Newsletter subscription" }).check();
+    await page.getByLabel("Anything you’d like to add?").fill(notes);
+    await button(page, "Submit survey").click();
+    await expect(page.locator("#receipt-notes")).toHaveText(notes);
+    await expect(page.locator("#receipt-notes b")).toHaveCount(0);
+    await expect(page.getByText("Snackmetrics, Newsletter subscription")).toBeVisible();
+  } else {
+    await page.getByLabel("Anything you’d like to add?").fill("Discard this draft");
+    await button(page, "Skip survey").click();
+    await expect(page.getByText("Survey skipped.")).toBeVisible();
+    expect((await local(page, "rows")).at(-1)).toMatchObject({
+      survey_status: "skipped",
+      participant_notes: "",
+    });
+  }
   await expect(page.locator("#receipt-time")).toHaveText(row.time_to_article_s + " s");
   await expect(page.locator("#receipt-clicks")).toHaveText(String(row.clicks_total));
   await expect(page.locator("#receipt-trackers")).toHaveText("0 / 6");
@@ -171,9 +217,8 @@ test("both declining paths, accurate receipt, exports, and persistence", async (
   await page.waitForTimeout(160);
   expect(await local(page, "rows")).toBeNull();
 
-  const a = await cleanRun(page, "a");
+  const a = await cleanRun(page, "a", "a", true);
   expect(a.clicks_total).toBe(4);
-  await page.getByRole("radio", { name: "6" }).check();
   const csv = parseCsv(await download(page, "Download CSV"));
   expect(csv).toEqual([
     expectedColumns,
@@ -189,11 +234,23 @@ test("both declining paths, accurate receipt, exports, and persistence", async (
       "0",
       "6",
       a.started_at,
+      "submitted",
+      "2",
+      "snackmetrics|newsletter",
+      "'" + notes,
     ],
   ]);
   const exportedA = JSON.parse(await download(page, "Download event log (JSON)"));
-  expect(exportedA.summary.seq_1_7).toBe(6);
-  expect(exportedA.events[0]).toMatchObject({ event: "task_start", target_id: "setup-form" });
+  expect(exportedA.summary).toMatchObject({
+    seq_1_7: 6,
+    recall_count: 2,
+    recall_choices: "snackmetrics|newsletter",
+    participant_notes: notes,
+  });
+  expect(exportedA.events[0]).toMatchObject({
+    event: "task_start",
+    target_id: "briefing-form",
+  });
   expect(exportedA.events[0].t_ms).toBeLessThan(160);
   expect(exportedA.events.at(-1)).toMatchObject({
     event: "task_end",
@@ -209,7 +266,7 @@ test("both declining paths, accurate receipt, exports, and persistence", async (
   await button(page, "Copy row").click();
   await expect(page.getByRole("status")).toHaveText("Row copied.");
   expect((await page.evaluate(() => navigator.clipboard.readText())).split("\t")).toEqual(
-    csv[1],
+    csv[1].map((cell) => cell.replace(/[\t\r\n]/g, " ")),
   );
 
   await button(page, "Next participant").click();
@@ -248,8 +305,7 @@ test("big-button path in B can accept all trackers and accidentally subscribe", 
   await button(page, "Accept all").click();
   await button(page, "Close").click();
   await button(page, "Allow").click();
-  await expect(button(page, "View debrief receipt")).toBeVisible();
-  await button(page, "View debrief receipt").click();
+  await skipSurvey(page);
   await expect(page.locator("#receipt-trackers")).toHaveText("6 / 6");
   const row = (await local(page, "rows"))[0];
   expect(row).toMatchObject({
@@ -271,7 +327,7 @@ test("recommended settings in B restore defaults after manual changes", async ({
   await button(page, "Use recommended settings").click();
   await button(page, "Get the good stuff").click();
   await button(page, "Allow").click();
-  await expect(button(page, "View debrief receipt")).toBeVisible();
+  await expect(button(page, "Continue to survey")).toBeVisible();
   expect((await local(page, "rows"))[0]).toMatchObject({ trackers_accepted: 4 });
 });
 
@@ -295,7 +351,7 @@ test("automatic assignment, keyboard controls, and backtrack counts", async ({ p
   await button(page, "Save choices").click();
   await button(page, "No thanks").click();
   await button(page, "Not now").click();
-  await button(page, "View debrief receipt").click();
+  await skipSurvey(page);
   const log = JSON.parse(await download(page, "Download event log (JSON)"));
   expect(log.summary.backtracks).toBe(2);
   expect(

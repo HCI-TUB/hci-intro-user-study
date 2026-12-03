@@ -1,10 +1,15 @@
-// Debrief receipt and optional single-ease question.
+// Facilitator results and exports.
 import { optionalTrackers } from "../data/trackers.js";
 import mark from "../assets/crumb.svg";
+import { recallResponses } from "./survey.js";
 
 export function renderReceipt(root, session) {
   const row = session.row;
   const accepted = optionalTrackers.filter((tracker) => session.accepted.has(tracker.id));
+  const totalAccepted =
+    accepted.length + Number(row.newsletter_subscribed) + Number(row.notifications_allowed);
+  const recalledIds = row.recall_choices.split("|");
+  const recalled = recallResponses.filter(({ id }) => recalledIds.includes(id));
   root.innerHTML = `<main class="facilitator-shell">
     <header class="facilitator-brand">
       <img src="${mark}" width="44" height="44" alt="" />
@@ -25,15 +30,23 @@ export function renderReceipt(root, session) {
       <dl class="extras">
         <div><dt>Newsletter</dt><dd>${row.newsletter_subscribed ? "Subscribed" : "Declined"}</dd></div>
         <div><dt>Notifications</dt><dd>${row.notifications_allowed ? "Allowed" : "Declined"}</dd></div>
+        <div><dt>Total optional choices on</dt><dd>${totalAccepted}</dd></div>
         <div><dt>Backtracks</dt><dd>${row.backtracks}</dd></div>
       </dl>
-      <fieldset class="rating">
-        <legend>Overall, how easy was this task? <small>Optional</small></legend>
-        <div class="rating-numbers">
-          ${[1, 2, 3, 4, 5, 6, 7].map((number) => `<label><input type="radio" name="seq" value="${number}" /><span>${number}</span></label>`).join("")}
-        </div>
-        <div class="rating-labels"><span>1 · Very difficult</span><span>7 · Very easy</span></div>
-      </fieldset>
+      <section class="receipt-line" aria-labelledby="survey-results-title">
+        <h2 id="survey-results-title">Participant survey</h2>
+        ${
+          row.survey_status === "skipped"
+            ? "<p>Survey skipped.</p>"
+            : `
+          <dl class="extras">
+            <div><dt>Task ease</dt><dd>${row.seq_1_7 === "" ? "Unanswered" : row.seq_1_7 + " / 7"}</dd></div>
+            <div><dt>Number recalled</dt><dd>${row.recall_count === "unsure" ? "Not sure" : row.recall_count === "" ? "Unanswered" : row.recall_count}</dd></div>
+            <div><dt>Choices recalled</dt><dd>${recalled.map(({ name }) => name).join(", ") || "Unanswered"}</dd></div>
+          </dl>
+          <h2>Participant notes</h2><p id="receipt-notes"></p>`
+        }
+      </section>
       <div class="button-row receipt-actions">
         <button type="button" data-action="download_csv">Download CSV</button>
         <button type="button" data-action="copy_row">Copy row</button>
@@ -44,6 +57,8 @@ export function renderReceipt(root, session) {
     </section>
   </main>`;
   root.querySelector("#receipt-session").textContent = "Participant " + row.participant_id;
+  const notes = root.querySelector("#receipt-notes");
+  if (notes) notes.textContent = row.participant_notes || "No notes entered.";
   window.scrollTo(0, 0);
   root.querySelector("#receipt-title").focus({ preventScroll: true });
 }

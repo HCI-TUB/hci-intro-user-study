@@ -25,8 +25,8 @@ Expect A to be faster, take fewer clicks and produce near-zero accidental accept
 
 ## Variables and timing
 
-- **Quantitative.** Time to article, total task clicks, optional trackers accepted, backtracks, and the 1–7 Single Ease Question (SEQ). SEQ is optional. Agree in advance whether to ask it. The newsletter and notification outcomes can also be tabulated as yes/no counts.
-- **Qualitative.** Points of hesitation, think-aloud themes, reactions such as surprise or frustration, and strategies such as inspecting every switch or looking for a single decline control. Record what you saw or heard and mark interpretations separately.
+- **Quantitative.** Time to article, task clicks, backtracks, consent outcomes, and the optional 1–7 Single Ease Question (SEQ). Compare the participant’s estimated count and recalled choices with the recorded outcomes. The count includes each optional tracker, the newsletter, and news alerts.
+- **Qualitative.** Optional participant notes, points of hesitation, think-aloud themes, reactions such as surprise or frustration, and strategies such as inspecting every switch or looking for a single decline control. Record what you saw or heard and mark interpretations separately.
 - A guided A run can reach the story in three choices via direct rejection, or four if it opens settings. Allow roughly 20–40 seconds for reading and clicking. The B decline path takes eight choices via Manage options, More choices, Reject all, Reject optional cookies anyway, newsletter dismissal twice, and both notification choices. Participants can also switch optional trackers off individually and use Save my choices. Budget roughly 50–100 seconds including scanning the list and the four-second return. The short story is outside measured time. Pilot these estimates with someone new to the task.
 - Backtracks count reopened cookie settings and toggles reversed by the participant. A click on a text label and its forwarded switch activation count as one click. The first display of each prompt is marked `screen_shown` in the JSON. The one repeat newsletter display has its own event. The timer stops at `task_end`, when the article is displayed.
 
@@ -36,7 +36,7 @@ Change partner names, descriptions and which partners are essential in `src/data
 
 ## Common problems
 
-- Starting too early includes briefing and handover time. Read the task, turn the screen, and then press **Start**.
+- Read the task, select **Next**, and hand the device over on the participant briefing screen. The timer starts when the participant selects **Start**.
 - Seeing the other variant can change a participant’s strategy. Use a fresh person per condition if your protocol compares new users, and record any prior exposure.
 - A laptop going to sleep or a participant leaving mid-run can distort time. Note the interruption and set up a fresh run if your protocol calls for it. If someone wants to stop, let them stop and reload the app to return to setup.
 - Popup blockers are irrelevant. The prompts are elements on the page. A duplicate newsletter after four seconds is part of variant B.
@@ -44,10 +44,10 @@ Change partner names, descriptions and which partners are essential in `src/data
 
 ## Implementation notes
 
-- The completed summary list is saved locally as required for **Download all rows**. Detailed events stay in memory until the next participant or reload.
-- The previous code appears as a placeholder to help the facilitator while requiring a fresh entry. The receipt is opened from the article so the participant has time to read it. If a participant settles the notification prompt before the scheduled newsletter return, a short “Opening the article…” screen ensures the repeat can still occur once.
+- The summary row is saved when the article opens. After reading it, the participant opens the survey, which can be submitted with any answers blank or skipped entirely. Results and exports appear after either action. Exported survey status distinguishes `submitted`, `skipped`, and `pending` when the survey was never finished. Recall choices use pipe-separated IDs. Older rows have blank cells in the new columns. Detailed events stay in memory until the next participant or reload.
+- The previous code appears as a placeholder to help the facilitator while requiring a fresh entry. If a participant settles the notification prompt before the scheduled newsletter return, a short “Opening the article…” screen ensures the repeat can still occur once.
 - Vite 8.3.8 was available in the local package cache. The newer 8.4.1 release could be confirmed, but the npm registry was unreachable from the build environment. [Vite 8.4.1 release](https://github.com/vitejs/vite/releases/tag/v8.4.1)
-- Participant codes that start with a spreadsheet formula marker are escaped in CSV and Copy row so they paste as text. JSON preserves the exact code.
+- Participant codes and notes that start with a spreadsheet formula marker are escaped in CSV and Copy row so they paste as text. JSON preserves the original text.
 - In the build environment, the sandbox prevented local HTTP listeners and Chromium startup, and the native browser preview was unavailable. The production build and the static fixture’s asset resolution were checked directly. Run the Playwright suite on the tutorial machine for browser and visual verification.
 
 The article image at `src/assets/mayor.webp` was created with the built-in ImageGen tool and is bundled locally. Its generation prompt was:
