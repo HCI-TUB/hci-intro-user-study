@@ -22,18 +22,20 @@ export function save(key, value) {
   }
 }
 
-export function startSession(participantId, selection) {
+export function startSession(participantId, selection, obnoxious) {
   const startTime = performance.now();
   const startedAt = new Date().toISOString();
   const count = read("count", 0);
   const variantsInOrder = ["a", "b"];
-  const variant = selection === "auto" ? variantsInOrder[count % 2] : selection;
+  const selected = selection === "auto" ? variantsInOrder[count % 2] : selection;
+  const variant = selected === "b" && obnoxious ? "b-obnoxious" : selected;
+  const config = variants[variant];
   save("count", count + 1);
   save("last-id", participantId);
   return {
     participantId,
     variant,
-    config: variants[variant],
+    config,
     startTime,
     startedAt,
     screen: "cookie",
@@ -41,7 +43,7 @@ export function startSession(participantId, selection) {
     shown: new Set(),
     clicks: 0,
     backtracks: 0,
-    accepted: new Set(variants[variant].preselected),
+    accepted: new Set(config.preselected),
     toggled: new Set(),
     subscribed: false,
     notifications: false,

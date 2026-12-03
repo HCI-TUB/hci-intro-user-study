@@ -23,6 +23,12 @@
 
 Expect A to be faster, take fewer clicks and produce near-zero accidental accepts. B should take longer, produce more clicks and accidents, and give observers more moments of visible frustration. These are expectations for a small exercise. Compare them with your group’s data.
 
+### Expanded Variant B
+
+Open `?v=b&obnoxious=1` for the expanded condition. Standard B remains the default at `?v=b`. The flag applies whenever the selected variant resolves to B, including during automatic alternation. Exports label these runs `b-obnoxious`.
+
+The expanded condition moves prompts among edge banners, side drawers and opposing corners, nests the cookie rejection under Advanced partner controls, and adds a confirmation for declining alerts. The newsletter returns in the opposite corner with its close icon relocated. A final gate claims the article is 99% unlocked and offers a Full Crumb bundle that turns on every optional choice. The guided decline path takes eleven clicks via **Open article with my current choices**.
+
 ## Variables and timing
 
 - **Quantitative.** Time to article, task clicks, backtracks, consent outcomes, and the optional 1–7 Single Ease Question (SEQ). Compare the participant’s estimated count and recalled choices with the recorded outcomes. The count includes each optional tracker, the newsletter, and news alerts.

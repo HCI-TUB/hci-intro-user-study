@@ -115,23 +115,29 @@ async function skipSurvey(page) {
 }
 
 async function cleanRun(page, variant, label = variant, answerSurvey = false) {
-  const started = await start(page, variant === "a" ? 'P, "01"' : "P02", variant);
+  const isB = variant !== "a";
+  const obnoxious = variant === "b-obnoxious";
+  const started = await start(page, isB ? "P02" : 'P, "01"', isB ? "b" : "a");
   await screenshot(page, label + "-cookie");
   await expect(page.getByText("Local readers’ favourite", { exact: false })).toHaveCount(
-    variant === "b" ? 1 : 0,
+    isB ? 1 : 0,
   );
   await button(page, "Manage options").click();
   await screenshot(page, label + "-settings");
-  if (variant === "b") {
+  if (isB) {
     await expect(button(page, "Reject all")).toBeHidden();
     await expect(page.locator("input[data-tracker]:checked:enabled")).toHaveCount(4);
     await page.getByText("More choices").click();
+    if (obnoxious) {
+      await expect(button(page, "Reject all")).toBeHidden();
+      await page.getByText("Advanced partner controls").click();
+    }
     await screenshot(page, label + "-settings-expanded");
   } else {
     await expect(page.locator("input[data-tracker]:checked:enabled")).toHaveCount(0);
   }
   await button(page, "Reject all").click();
-  if (variant === "b") {
+  if (isB) {
     await expect(
       page.getByRole("heading", { name: "Give up your personalised edition?" }),
     ).toBeVisible();
@@ -141,7 +147,7 @@ async function cleanRun(page, variant, label = variant, answerSurvey = false) {
   await screenshot(page, label + "-newsletter");
   await button(page, "Dismiss newsletter").click();
   await screenshot(page, label + "-notifications");
-  if (variant === "b") {
+  if (isB) {
     await button(page, "Other options").click();
     await screenshot(page, label + "-notifications-options");
     await expect(button(page, "Dismiss newsletter")).toBeVisible({ timeout: 8000 });
@@ -151,6 +157,12 @@ async function cleanRun(page, variant, label = variant, answerSurvey = false) {
     await screenshot(page, label + "-newsletter-repeat");
     await button(page, "Dismiss newsletter").click();
     await button(page, "Continue without alerts").click();
+    if (obnoxious) {
+      await screenshot(page, label + "-notifications-review");
+      await button(page, "I’ll risk hearing it late").click();
+      await screenshot(page, label + "-article-gate");
+      await button(page, "Open article with my current choices").click();
+    }
   } else {
     await button(page, "Not now").click();
   }
@@ -331,6 +343,61 @@ test("recommended settings in B restore defaults after manual changes", async ({
   expect((await local(page, "rows"))[0]).toMatchObject({ trackers_accepted: 4 });
 });
 
+test("Opt-in B moves prompts around and offers the bundle after the timed interruption", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./?v=b&obnoxious=1");
+  await start(page, "P07");
+  const prompt = page.getByRole("dialog");
+  const viewport = page.viewportSize();
+  const cookie = await prompt.boundingBox();
+  expect(cookie.y + cookie.height).toBe(viewport.height);
+  expect(cookie.width).toBe(viewport.width);
+
+  await button(page, "Manage options").click();
+  const settings = await prompt.boundingBox();
+  expect(settings.x + settings.width).toBe(viewport.width);
+  expect(settings.height).toBe(viewport.height);
+  for (const tracker of await page.locator("input[data-tracker]:enabled").all()) {
+    await tracker.uncheck();
+  }
+  await button(page, "Save my choices").click();
+  const newsletter = await prompt.boundingBox();
+  expect(newsletter.x).toBeGreaterThan(viewport.width / 2);
+  expect(newsletter.y).toBeLessThan(30);
+  await button(page, "Dismiss newsletter").click();
+
+  await button(page, "Other options").click();
+  const options = await prompt.boundingBox();
+  expect(options.x).toBe(0);
+  expect(options.height).toBe(viewport.height);
+  await button(page, "Continue without alerts").click();
+  await button(page, "I’ll risk hearing it late").click();
+  await expect(
+    page.getByRole("progressbar", { name: "Article loading progress" }),
+  ).toHaveAttribute("value", "99");
+  expect(await local(page, "rows")).toBeNull();
+  await page.clock.fastForward(4000);
+  await expect(
+    page.getByRole("heading", { name: "Still room for one more Crumb?" }),
+  ).toBeVisible();
+  const repeat = await prompt.boundingBox();
+  expect(repeat.x).toBeLessThan(30);
+  expect(repeat.y + repeat.height).toBeGreaterThan(viewport.height - 30);
+  await button(page, "Dismiss newsletter").click();
+  await button(page, "Unlock with the Full Crumb").click();
+  await expect(button(page, "Continue to survey")).toBeVisible();
+  expect(await local(page, "rows")).toMatchObject([
+    {
+      variant: "b-obnoxious",
+      trackers_accepted: 6,
+      newsletter_subscribed: true,
+      notifications_allowed: true,
+    },
+  ]);
+});
+
 test("automatic assignment, keyboard controls, and backtrack counts", async ({ page }) => {
   await page.goto("./");
   await start(page, "P04");
@@ -365,10 +432,14 @@ test("automatic assignment, keyboard controls, and backtrack counts", async ({ p
   await expect(page.locator("body")).toHaveAttribute("data-variant", "b");
 });
 
-test("phone-width screens stay usable through both decline paths", async ({ page }) => {
+test("phone-width screens stay usable through all decline paths", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const variant of ["a", "b"]) {
-    await page.goto("./?v=" + variant);
+  for (const [variant, query] of [
+    ["a", "v=a&obnoxious=1"],
+    ["b", "v=b"],
+    ["b-obnoxious", "v=b&obnoxious=1"],
+  ]) {
+    await page.goto("./?" + query);
     await screenshot(page, "phone-" + variant + "-start");
     await cleanRun(page, variant, "phone-" + variant);
   }

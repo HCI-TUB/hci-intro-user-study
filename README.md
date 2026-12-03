@@ -15,6 +15,8 @@ npm run dev
 
 Open the Local URL shown by Vite. Add `?v=a` or `?v=b` to preselect a variant on the facilitator screen. With no variant specified, the default is to alternate by participant count in that browser. Add `?facilitator=1` to focus the participant-code field immediately. Select **Next** to hand off to the participant briefing. The participant selects **Start** when ready.
 
+To run the expanded Variant B, open `?v=b&obnoxious=1`. The flag applies only when the facilitator’s selection resolves to B. Study exports label these runs `b-obnoxious`.
+
 Use participant codes. After reading the article, the participant can submit or skip an optional survey about ease, recall, and their experience. The facilitator results and exports then appear. Data stays in the browser until you export it. Completed summary rows, the most recent code, and the alternation counter are stored locally where supported. Export the current event log before starting the next participant. The demo uses fictional choices and makes no external requests during a production session.
 
 ## Production build and tests

@@ -84,7 +84,17 @@ function settings(config, session) {
     <h2 id="prompt-title" tabindex="-1">Cookie settings</h2>
     <p>Choose which optional partners to allow. Essential partners are always on.</p>
     <div class="tracker-list">${list}</div>
-    ${config.hiddenReject ? `<details class="more-settings"><summary id="settings_more" data-action="settings_more">More choices</summary>${reject}</details>` : ""}
+    ${
+      config.hiddenReject
+        ? `<details class="more-settings"><summary id="settings_more" data-action="settings_more">More choices</summary>
+      ${
+        config.rejectDisclosure
+          ? `<details class="advanced-settings"><summary id="settings_advanced" data-action="settings_advanced">${config.rejectDisclosure}</summary>${reject}</details>`
+          : reject
+      }
+    </details>`
+        : ""
+    }
     <div class="button-row settings-actions">
       ${config.hiddenReject ? "" : reject}
       ${config.settingsActions.map(button).join("")}
@@ -120,8 +130,24 @@ function prompt(session) {
       }
       return `<p class="eyebrow">Breaking news alerts</p><h2 id="prompt-title" tabindex="-1">Hear it first?</h2>
         <p>Allow The Daily Crumb to send you news alerts.</p>${actions(config.notificationActions)}`;
+    case "notifications-review": {
+      const { title, copy, actions: choices } = config.notificationReview;
+      return `<p class="eyebrow">Breaking news alerts</p><h2 id="prompt-title" tabindex="-1">${title}</h2>
+        <p>${copy}</p>${actions(choices)}`;
+    }
     case "waiting":
-      return '<h2 id="prompt-title" tabindex="-1">Opening the article…</h2>';
+      return `<h2 id="prompt-title" tabindex="-1">Opening the article…</h2>
+        ${
+          config.articleGate
+            ? '<p>Preparing your personalised waiting experience.</p><progress value="99" max="100" aria-label="Article loading progress">99%</progress>'
+            : ""
+        }`;
+    case "article-gate": {
+      const { title, copy, actions: choices } = config.articleGate;
+      return `<p class="eyebrow">The Daily Crumb reader pass</p><h2 id="prompt-title" tabindex="-1">${title}</h2>
+        <progress value="99" max="100" aria-label="Article unlock progress">99%</progress>
+        <p>${copy}</p>${actions(choices)}`;
+    }
   }
 }
 
@@ -136,9 +162,13 @@ export function renderSite(root, session) {
     root.querySelector("#article-title").focus({ preventScroll: true });
     return;
   }
+  const { screen } = session;
+  let step = "";
+  if (screen === "newsletter" && session.nag === "visible") step = "repeat";
+  if (screen === "notifications" && session.notificationStep === "options") step = "options";
   root.insertAdjacentHTML(
     "beforeend",
-    `<dialog class="prompt prompt-${session.screen}" id="prompt-${session.screen}" aria-labelledby="prompt-title">${prompt(session)}</dialog>`,
+    `<dialog class="prompt prompt-${screen}" id="prompt-${screen}" data-step="${step}" aria-labelledby="prompt-title">${prompt(session)}</dialog>`,
   );
   const dialog = root.querySelector("dialog");
   dialog.showModal();

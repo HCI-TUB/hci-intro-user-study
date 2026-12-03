@@ -13,6 +13,7 @@ import "./styles/prompts.css";
 const app = document.querySelector("#app");
 const params = new URLSearchParams(location.search);
 const requestedVariant = params.get("v");
+const obnoxious = params.get("obnoxious") === "1";
 // Facilitator setup is always shown. ?facilitator optionally focuses the code field.
 const focusFacilitator = params.has("facilitator");
 let selection = ["a", "b"].includes(requestedVariant) ? requestedVariant : "auto";
@@ -56,7 +57,8 @@ function finishNewsletter(subscribe) {
   session.subscribed = subscribe;
   if (session.nag === "visible") {
     session.nag = "done";
-    show(session.resumeScreen === "waiting" ? "article" : session.resumeScreen);
+    if (session.resumeScreen === "waiting") openArticle();
+    else show(session.resumeScreen);
     return;
   }
   if (!subscribe && session.config.nagDelay) {
@@ -71,9 +73,14 @@ function finishNewsletter(subscribe) {
   show("notifications");
 }
 
+function openArticle() {
+  show(session.config.articleGate ? "article-gate" : "article");
+}
+
 function finishNotifications(allow) {
   session.notifications = allow;
-  show(session.nag === "pending" ? "waiting" : "article");
+  if (session.nag === "pending") show("waiting");
+  else openArticle();
 }
 
 function taskAction(action) {
@@ -112,9 +119,21 @@ function taskAction(action) {
       session.notificationStep = "options";
       show("notifications");
       break;
+    case "notifications_review":
+      show("notifications-review");
+      break;
     case "notifications_allow":
     case "notifications_decline":
       finishNotifications(action === "notifications_allow");
+      break;
+    case "article_bundle":
+      session.accepted = new Set(optionalTrackers.map(({ id }) => id));
+      session.subscribed = true;
+      session.notifications = true;
+      show("article");
+      break;
+    case "article_current":
+      show("article");
       break;
   }
 }
@@ -140,7 +159,7 @@ app.addEventListener("submit", (event) => {
       break;
     }
     case "briefing-form":
-      session = startSession(participantId, selection);
+      session = startSession(participantId, selection, obnoxious);
       document.body.dataset.variant = session.variant;
       document.body.dataset.view = "newspaper";
       record(session, "task_start", form.id);
@@ -168,7 +187,7 @@ function taskClick(event, action, control) {
     return;
   }
   const id = control?.id || target.closest("[id]")?.id || target.tagName.toLowerCase();
-  const detail = action === "settings_more" ? { open: !control.parentElement.open } : {};
+  const detail = control?.tagName === "SUMMARY" ? { open: !control.parentElement.open } : {};
   record(session, action || "click", id, detail);
   taskAction(action);
 }
