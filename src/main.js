@@ -79,6 +79,13 @@ function taskAction(action) {
       session.accepted = new Set(optionalTrackers.map(({ id }) => id));
       show("newsletter");
       break;
+    case "settings_recommended":
+      session.accepted = new Set(session.config.preselected);
+      show("newsletter");
+      break;
+    case "cookie_review_reject":
+      show("cookie-review");
+      break;
     case "cookie_reject_all":
       session.accepted.clear();
       show("newsletter");

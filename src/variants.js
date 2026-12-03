@@ -11,6 +11,12 @@ const close = {
 };
 const allow = { id: "notifications_allow", label: "Allow", className: "allow" };
 const decline = { id: "notifications_decline", label: "Not now" };
+const save = { id: "settings_save", label: "Save choices", className: "primary" };
+const recommended = {
+  id: "settings_recommended",
+  label: "Use recommended settings",
+  className: "accept",
+};
 
 export const variants = {
   a: {
@@ -18,6 +24,7 @@ export const variants = {
       "We use essential cookies to keep the site working. Optional cookies help us measure visits and tailor ads.",
     cookieActions: [accept, reject, manage],
     hiddenReject: false,
+    settingsActions: [save],
     preselected: [],
     trackerLabel: (name) => "Allow " + name,
     newsletterCopy: "Get the day's oddest local stories in one email.",
@@ -29,8 +36,19 @@ export const variants = {
   b: {
     cookieCopy:
       "Say yes to a more personal Crumb. Our partners help tailor stories, offers and ads to what you enjoy.",
+    cookieEndorsement: "Local readers’ favourite",
     cookieActions: [accept, manage],
     hiddenReject: true,
+    settingsActions: [recommended, { ...save, label: "Save my choices", className: "manage" }],
+    rejectReview: {
+      trigger: { ...reject, id: "cookie_review_reject" },
+      title: "Give up your personalised edition?",
+      copy: "You’ll miss out on tailored stories and offers if you turn off all optional cookies.",
+      actions: [
+        recommended,
+        { ...reject, label: "Reject optional cookies anyway", className: "shame" },
+      ],
+    },
     preselected: ["snackmetrics", "crumbtrail", "whiskerworks", "breadbutter"],
     trackerLabel: (name) => "Don’t disable " + name,
     newsletterCopy: "Get the morning’s best stories and the occasional subscriber deal.",
@@ -45,6 +63,10 @@ export const variants = {
     ],
     closeNewsletter: close,
     nagDelay: 4000,
+    newsletterRepeat: {
+      title: "Still room for one more Crumb?",
+      copy: "Our morning edition comes with subscriber-only deals.",
+    },
     notificationActions: [
       allow,
       { id: "notifications_options", label: "Other options", className: "manage" },

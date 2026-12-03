@@ -131,6 +131,20 @@
 .prompt-waiting h2 {
   margin: 0;
 }
+body[data-variant="b"] .prompt .cookie-endorsement {
+  display: inline-block;
+  margin-top: 0.9rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #d5ab61;
+  border-radius: 4px;
+  background: #fae9c4;
+  color: #60441d;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+body[data-variant="b"] .prompt .cookie-endorsement + .prompt-actions {
+  margin-top: 0.45rem;
+}
 body[data-variant="b"] .prompt .accept,
 body[data-variant="b"] .prompt .subscribe,
 body[data-variant="b"] .prompt .allow {

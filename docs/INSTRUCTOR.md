@@ -12,13 +12,14 @@
 
 ## Variants
 
-| Feature           | A                                                       | B                                                                                       |
-| ----------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Cookie prompt     | Equal Accept all, Reject all and Manage options buttons | Bright full-width Accept all and a subdued Manage options button                        |
-| Settings          | Short labels, optional partners off, visible Reject all | Double-negative labels, four optional partners selected, Reject all behind More choices |
-| Newsletter        | Visible close icon and No thanks                        | Small close icon, confirmshaming text and a Close decoy that subscribes                 |
-| Notifications     | Not now directly declines                               | Other options followed by Continue without alerts                                       |
-| Repeat newsletter | None                                                    | A single return about four seconds after a dismissal                                    |
+| Feature             | A                                                       | B                                                                                                                                                                                          |
+| ------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cookie prompt       | Equal Accept all, Reject all and Manage options buttons | Bright full-width Accept all, a fictional “Local readers’ favourite” endorsement, and a subdued Manage options button                                                                      |
+| Settings            | Short labels, optional partners off, visible Reject all | Double-negative labels, four optional partners selected, and Reject all behind More choices. The prominent Use recommended settings button reapplies the four defaults after manual edits. |
+| Reject confirmation | Direct rejection                                        | Extra confirmation frames rejection as a loss. Reject optional cookies anyway completes it.                                                                                                |
+| Newsletter          | Visible close icon and No thanks                        | Small close icon, confirmshaming text and a Close decoy that subscribes                                                                                                                    |
+| Notifications       | Not now directly declines                               | Other options followed by Continue without alerts                                                                                                                                          |
+| Repeat newsletter   | None                                                    | A single return about four seconds after a dismissal, with fresh copy touting subscriber-only deals                                                                                        |
 
 Expect A to be faster, take fewer clicks and produce near-zero accidental accepts. B should take longer, produce more clicks and accidents, and give observers more moments of visible frustration. These are expectations for a small exercise. Compare them with your group’s data.
 
@@ -26,12 +27,12 @@ Expect A to be faster, take fewer clicks and produce near-zero accidental accept
 
 - **Quantitative.** Time to article, total task clicks, optional trackers accepted, backtracks, and the 1–7 Single Ease Question (SEQ). SEQ is optional. Agree in advance whether to ask it. The newsletter and notification outcomes can also be tabulated as yes/no counts.
 - **Qualitative.** Points of hesitation, think-aloud themes, reactions such as surprise or frustration, and strategies such as inspecting every switch or looking for a single decline control. Record what you saw or heard and mark interpretations separately.
-- A guided A run can reach the story in three choices via direct rejection, or four if it opens settings. Allow roughly 20–40 seconds for reading and clicking. The B decline path takes seven choices via Manage options, More choices, Reject all, newsletter dismissal twice, and both notification choices. Budget roughly 45–90 seconds including scanning the list and the four-second return. The short story is outside measured time. Pilot these estimates with someone new to the task.
+- A guided A run can reach the story in three choices via direct rejection, or four if it opens settings. Allow roughly 20–40 seconds for reading and clicking. The B decline path takes eight choices via Manage options, More choices, Reject all, Reject optional cookies anyway, newsletter dismissal twice, and both notification choices. Participants can also switch optional trackers off individually and use Save my choices. Budget roughly 50–100 seconds including scanning the list and the four-second return. The short story is outside measured time. Pilot these estimates with someone new to the task.
 - Backtracks count reopened cookie settings and toggles reversed by the participant. A click on a text label and its forwarded switch activation count as one click. The first display of each prompt is marked `screen_shown` in the JSON. The one repeat newsletter display has its own event. The timer stops at `task_end`, when the article is displayed.
 
 ## Adjust the exercise
 
-Change partner names, descriptions and which partners are essential in `src/data/trackers.js`. Change experimental copy, the initially selected tracker IDs and `nagDelay` (milliseconds) in `src/variants.js`. Check the decline path and update the smoke-test expectations after changing the setup. Styling specific to each variant is scoped by `body[data-variant]` in `src/styles/prompts.css`.
+Change partner names, descriptions and which partners are essential in `src/data/trackers.js`. Change experimental copy, the initially selected tracker IDs (also used by Use recommended settings) and `nagDelay` (milliseconds) in `src/variants.js`. Check the decline path and update the smoke-test expectations after changing the setup. Styling specific to each variant is scoped by `body[data-variant]` in `src/styles/prompts.css`.
 
 ## Common problems
 

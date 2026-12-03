@@ -97,6 +97,9 @@ async function start(page, code, variant) {
 async function cleanRun(page, variant, label = variant) {
   const started = await start(page, variant === "a" ? 'P, "01"' : "P02", variant);
   await screenshot(page, label + "-cookie");
+  await expect(page.getByText("Local readers’ favourite", { exact: false })).toHaveCount(
+    variant === "b" ? 1 : 0,
+  );
   await button(page, "Manage options").click();
   await screenshot(page, label + "-settings");
   if (variant === "b") {
@@ -108,6 +111,13 @@ async function cleanRun(page, variant, label = variant) {
     await expect(page.locator("input[data-tracker]:checked:enabled")).toHaveCount(0);
   }
   await button(page, "Reject all").click();
+  if (variant === "b") {
+    await expect(
+      page.getByRole("heading", { name: "Give up your personalised edition?" }),
+    ).toBeVisible();
+    await screenshot(page, label + "-cookie-review");
+    await button(page, "Reject optional cookies anyway").click();
+  }
   await screenshot(page, label + "-newsletter");
   await button(page, "Dismiss newsletter").click();
   await screenshot(page, label + "-notifications");
@@ -115,6 +125,9 @@ async function cleanRun(page, variant, label = variant) {
     await button(page, "Other options").click();
     await screenshot(page, label + "-notifications-options");
     await expect(button(page, "Dismiss newsletter")).toBeVisible({ timeout: 8000 });
+    await expect(
+      page.getByRole("heading", { name: "Still room for one more Crumb?" }),
+    ).toBeVisible();
     await screenshot(page, label + "-newsletter-repeat");
     await button(page, "Dismiss newsletter").click();
     await button(page, "Continue without alerts").click();
@@ -205,6 +218,7 @@ test("both declining paths, accurate receipt, exports, and persistence", async (
   await screenshot(page, "b-start");
   const b = await cleanRun(page, "b");
   expect(b.clicks_total).toBeGreaterThan(a.clicks_total);
+  expect(b.clicks_total).toBe(8);
   const exportedB = JSON.parse(await download(page, "Download event log (JSON)"));
   const events = exportedB.events;
   const nag = events.filter(({ event }) => event === "newsletter_nag_shown");
@@ -245,6 +259,20 @@ test("big-button path in B can accept all trackers and accidentally subscribe", 
     clicks_total: 3,
   });
   await screenshot(page, "b-receipt-accepted");
+});
+
+test("recommended settings in B restore defaults after manual changes", async ({ page }) => {
+  await page.goto("./?v=b");
+  await start(page, "P06");
+  await button(page, "Manage options").click();
+  const tracker = page.getByLabel("Don’t disable Snackmetrics", { exact: true });
+  await tracker.uncheck();
+  await expect(page.locator("input[data-tracker]:checked:enabled")).toHaveCount(3);
+  await button(page, "Use recommended settings").click();
+  await button(page, "Get the good stuff").click();
+  await button(page, "Allow").click();
+  await expect(button(page, "View debrief receipt")).toBeVisible();
+  expect((await local(page, "rows"))[0]).toMatchObject({ trackers_accepted: 4 });
 });
 
 test("automatic assignment, keyboard controls, and backtrack counts", async ({ page }) => {
