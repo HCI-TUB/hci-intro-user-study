@@ -1,19 +1,19 @@
-<!-- One-page worksheet for student study teams. -->
-
 # Mini study protocol
 
-**Research question** __________________________________________  
-**Expectation** _______________________________________________  
-**Participants (how many and who)** _____________________________  
-**Roles** Facilitator __________ · Timer and logger __________ · Note-taker __________
+**Research question:** __________________________________________
 
-**Read before starting**
+**Roles:** Facilitator __________ · Timer and logger __________ · Note-taker __________
 
-> Taking part is voluntary and you can stop at any time. We’ll note what happens without recording names. Study data is anonymised using a participant code.
+## Hypotheses and variables
 
-**Task script**
+Write testable hypotheses. For each one, identify at least one variable you will use to test it.
 
-> You’d like to read the article “Local Cat Elected Mayor, Denies Everything”, but you don’t want to be tracked. Decline everything that is optional, then read the article.
+|     | Hypothesis | Variable(s) |
+| --- | ---------- | ----------- |
+| H1  |            |             |
+| H2  |            |             |
+| H3  |            |             |
+| H4  |            |             |
 
 | Variable       | What will you record? | How will you measure or observe it? | When? |
 | -------------- | --------------------- | ----------------------------------- | ----- |
@@ -22,9 +22,23 @@
 | Qualitative 1  |                       |                                     |       |
 | Qualitative 2  |                       |                                     |       |
 
-Read the script before selecting **Next**, then hand the device to the participant for **Start**. Ask them to submit or skip the optional survey before reviewing results. Agree whether you want participants to think aloud and use the same instruction for each participant. Use the same definition for each measure in every run.
+## Before starting
 
-**Observation sheet** · Participant code ________
+Give participants enough information to provide informed consent.
+
+> Taking part is voluntary and you can stop at any time. We’ll note what happens without recording names. Study data is anonymised using a participant code.
+
+Agree whether participants should think aloud, and give each participant the same instruction. Use the same definition for each measure in every run.
+
+## Task script
+
+> You’d like to read the article “Local Cat Elected Mayor, Denies Everything”, but you don’t want to be tracked. Decline everything that is optional, then read the article.
+
+Read the script before selecting **Next**, then hand the device to the participant for **Start**. Ask them to submit or skip the optional survey before reviewing results.
+
+## Observation sheet
+
+**Participant code:** ________
 
 | Time since start | What happened? | Exact quote if relevant |
 | ---------------- | -------------- | ----------------------- |
@@ -32,13 +46,22 @@ Read the script before selecting **Next**, then hand the device to the participa
 |                  |                |                         |
 |                  |                |                         |
 
-Write what the person did or said before adding your interpretation. “Opened settings twice” is an observation. “Didn’t trust the first screen” is an interpretation to check against your notes.
+## Results
 
-**Results table**
+### Quantitative results
 
-| Code | Variant | Quant 1 (unit) | Quant 2 (unit) | Qual 1 (observation/theme) | Qual 2 (observation/theme) |
-| ---- | ------- | -------------- | -------------- | -------------------------- | -------------------------- |
-|      |         |                |                |                            |                            |
-|      |         |                |                |                            |                            |
+| Variant | Variable | Measure of central tendency | Measure of dispersion |
+| ------- | -------- | --------------------------- | --------------------- |
+|         |          |                             |                       |
+|         |          |                             |                       |
+|         |          |                             |                       |
+|         |          |                             |                       |
 
-Summarise the numbers descriptively and use examples from your notes to explain where participants took different paths.
+### Qualitative results
+
+| Variant | Theme | Codes | Example quote |
+| ------- | ----- | ----- | ------------- |
+|         |       |       |               |
+|         |       |       |               |
+|         |       |       |               |
+|         |       |       |               |

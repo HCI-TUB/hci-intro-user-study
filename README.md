@@ -34,4 +34,4 @@ For the Playwright smoke tests, install Python 3 for the standard-library CSV pa
 
 On GitHub, choose **Settings → Pages → Source → GitHub Actions** once. Push to `main` or run **Deploy to GitHub Pages** from the Actions tab. The fully static site will be at `https://<user>.github.io/<repo>/`, where both `?v=a` and `?v=b` work.
 
-See the [instructor guide](docs/INSTRUCTOR.md) and [student protocol template](docs/PROTOCOL-TEMPLATE.md).
+See the [student protocol template](docs/PROTOCOL-TEMPLATE.md).
